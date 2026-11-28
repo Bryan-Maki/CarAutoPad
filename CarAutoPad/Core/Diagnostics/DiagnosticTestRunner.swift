@@ -260,12 +260,12 @@ public final class DiagnosticTestRunner {
 
         // 1. Network Reachability
         let netSnap = NetworkReachabilityMonitor.shared.currentSnapshot
-        if !netSnap.hasWifiInterface || netSnap.localIpv4 == nil {
+        if !netSnap.isWifiConnected || netSnap.stationIpv4 == nil {
             findings.append(BottleneckFinding(
                 code: .wifiBurstJitter,
                 severity: .warn,
                 title: "Wi-Fi / Hotspot Interface Offline",
-                detail: "hasWifi=\(netSnap.hasWifiInterface), localIP=\(netSnap.localIpv4 ?? "none"), gateway=\(netSnap.gatewayIpv4 ?? "none")",
+                detail: "hasWifi=\(netSnap.isWifiConnected), localIP=\(netSnap.stationIpv4 ?? "none"), gateway=\(netSnap.gatewayIpv4 ?? "none")",
                 recommendation: "Connect iPad to the phone's 5 GHz personal hotspot before scanning."
             ))
         }
@@ -348,7 +348,7 @@ public final class DiagnosticTestRunner {
         lines.append("Timestamp: \(ISO8601DateFormatter().string(from: endedAt))")
         lines.append("Device: \(UIDevice.current.model) (\(UIDevice.current.systemName) \(UIDevice.current.systemVersion)) | MaxFPS=\(maxFps)Hz")
         lines.append(String(format: "Memory: Resident=%.1f MB / Physical=%.2f GB | Thermal=%@", appMemMb, physMemGb, DiagnosticBottleneckAnalyzer.thermalName(thermal)))
-        lines.append("Network: WiFi=\(netSnap.hasWifiInterface) | LocalIP=\(netSnap.localIpv4 ?? "none") | Gateway=\(netSnap.gatewayIpv4 ?? "none")")
+        lines.append("Network: WiFi=\(netSnap.isWifiConnected) | LocalIP=\(netSnap.stationIpv4 ?? "none") | Gateway=\(netSnap.gatewayIpv4 ?? "none")")
         lines.append(String(format: "OpenSSL AES-128-GCM 16KB + Cert: ok=%@ (%.3f ms)", "\(crypto.ok)", crypto.durationMs))
         lines.append(String(format: "Video NAL + CMFormatDesc: h264=%@ hevcParsed=%@ (%.3f ms)", "\(videoCheck.h264Ok)", "\(videoCheck.hevcParsed)", videoCheck.durationMs))
         lines.append(String(format: "Audio DSP Soft-Limiter (CPU-only): ok=%@ (%.3f ms)", "\(dspCheck.ok)", dspCheck.durationMs))
