@@ -2,6 +2,8 @@ import UIKit
 
 public final class PerformanceOverlayView: UIView {
     private let hudLabel = UILabel()
+    private var lastSnapshot: PerformanceSnapshot?
+    private var activeTestRemainingSeconds: Int?
 
     public override init(frame: CGRect) {
         super.init(frame: frame)
@@ -39,7 +41,26 @@ public final class PerformanceOverlayView: UIView {
 
     public func update(snapshot: PerformanceSnapshot) {
         DispatchQueue.main.async { [weak self] in
-            self?.hudLabel.text = PerformanceOverlayPolicy.formatHudText(snapshot)
+            guard let self else { return }
+            self.lastSnapshot = snapshot
+            self.renderHudText()
+        }
+    }
+
+    public func setTestCountdown(secondsRemaining: Int?) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.activeTestRemainingSeconds = secondsRemaining
+            self.renderHudText()
+        }
+    }
+
+    private func renderHudText() {
+        let base = lastSnapshot.map { PerformanceOverlayPolicy.formatHudText($0) } ?? ""
+        if let sec = activeTestRemainingSeconds {
+            hudLabel.text = base.isEmpty ? "● TEST \(sec)s" : "● TEST \(sec)s | \(base)"
+        } else {
+            hudLabel.text = base
         }
     }
 }

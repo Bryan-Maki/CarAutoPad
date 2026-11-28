@@ -612,6 +612,13 @@ class ConnectionManager {
         return connectionLines + liveVideoLines
     }
 
+    public var onPingRttSample: ((Double) -> Void)?
+    public var onTouchLatencySample: ((TouchLatencySample) -> Void)?
+
+    public func sendPingRequest() {
+        aapTransport?.sendPingRequest()
+    }
+
     private func installAapTransport(connection: ByteStreamConnection) {
         activeConnection = connection
         let transport = AapTransport(
@@ -619,6 +626,12 @@ class ConnectionManager {
             handshakeProfile: .network
         )
         transport.delegate = self
+        transport.onPingRttSample = { [weak self] rttMs in
+            self?.onPingRttSample?(rttMs)
+        }
+        transport.onTouchLatencySample = { [weak self] sample in
+            self?.onTouchLatencySample?(sample)
+        }
         aapTransport = transport
     }
 

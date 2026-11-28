@@ -2548,4 +2548,109 @@ public enum L10n {
     public static var quickDuckMuteShort: String {
         tr(en: "Mute", zhHans: "静音", zhHant: "靜音", ja: "ミュート", ms: "Bisu", ko: "음소거", ta: "அமைதி")
     }
+
+    // MARK: - Diagnostic Test Modes & Report Viewer
+    public static var diagSectionTestModes: String {
+        tr(
+            en: "Diagnostic Test Modes",
+            zhHans: "诊断测试模式",
+            zhHant: "診斷測試模式",
+            ja: "診断テストモード",
+            ms: "Mod Ujian Diagnostik",
+            ko: "진단 테스트 모드",
+            ta: "கண்டறிதல் சோதனை முறைகள்"
+        )
+    }
+    public static var homeSelfTestRow: String {
+        tr(
+            en: "Home System Self-Test",
+            zhHans: "主页面系统自检",
+            zhHant: "主頁面系統自檢",
+            ja: "ホームシステム自己診断",
+            ms: "Ujian Kendiri Sistem Utama",
+            ko: "홈 시스템 자가 진단",
+            ta: "முகப்பு அமைப்பு சுய-சோதனை"
+        )
+    }
+    public static var homeSelfTestSubtitle: String {
+        tr(
+            en: "Offline Wi-Fi, TLS, Video/Audio DSP",
+            zhHans: "离线校验 Wi-Fi、TLS 与音视频 DSP",
+            zhHant: "離線校驗 Wi-Fi、TLS 與音訊視訊 DSP",
+            ja: "オフライン Wi-Fi・TLS・映像音声 DSP",
+            ms: "Wi-Fi, TLS, DSP Video/Audio luar talian",
+            ko: "오프라인 Wi-Fi, TLS, 비디오/오디오 DSP",
+            ta: "ஆஃப்லைன் Wi-Fi, TLS, வீடியோ/ஒலி DSP"
+        )
+    }
+    public static var liveProjectionTestRow: String {
+        tr(
+            en: "15s Live Projection Benchmark",
+            zhHans: "15 秒连接实机压测",
+            zhHant: "15 秒連線實機壓測",
+            ja: "15秒 実機投影ベンチマーク",
+            ms: "Penanda Aras Unjuran Langsung 15s",
+            ko: "15초 실시간 투사 벤치마크",
+            ta: "15வி நேரடி ப்ரொஜெக்ஷன் சோதனை"
+        )
+    }
+    public static var liveProjectionTestRequiresConnection: String {
+        tr(
+            en: "Connect Android Auto to run",
+            zhHans: "需先连接 Android Auto 投屏",
+            zhHant: "需先連線 Android Auto 投影",
+            ja: "Android Auto 接続後に実行可能",
+            ms: "Sambungkan Android Auto untuk mula",
+            ko: "Android Auto 연결 후 실행 가능",
+            ta: "இயக்க Android Auto ஐ இணைக்கவும்"
+        )
+    }
+    public static var quickMenuStartLiveTest: String {
+        tr(
+            en: "Start 15s Live Benchmark",
+            zhHans: "开始 15s 实机压测",
+            zhHant: "開始 15s 實機壓測",
+            ja: "15秒 実機ベンチマーク開始",
+            ms: "Mula Ujian Langsung 15s",
+            ko: "15초 실시간 압박 테스트 시작",
+            ta: "15வி நேரடி சோதனை தொடங்கு"
+        )
+    }
+    public static func quickMenuStopLiveTest(_ secondsRemaining: Int) -> String {
+        tr(
+            en: "Stop Benchmark (\(secondsRemaining)s left)",
+            zhHans: "停止压测（剩 \(secondsRemaining)s）",
+            zhHant: "停止壓測（剩 \(secondsRemaining)s）",
+            ja: "テスト停止（残り \(secondsRemaining)秒）",
+            ms: "Henti Ujian (baki \(secondsRemaining)s)",
+            ko: "테스트 중지 (\(secondsRemaining)초 남음)",
+            ta: "சோதனையை நிறுத்து (\(secondsRemaining)வி)"
+        )
+    }
+    public static var reportTitle: String {
+        tr(
+            en: "Diagnostic Test Report",
+            zhHans: "诊断测试报告",
+            zhHant: "診斷測試報告",
+            ja: "診断テストレポート",
+            ms: "Laporan Ujian Diagnostik",
+            ko: "진단 테스트 보고서",
+            ta: "கண்டறிதல் சோதனை அறிக்கை"
+        )
+    }
+    public static var reportSummarySegment: String {
+        tr(en: "Summary", zhHans: "报告摘要", zhHant: "報告摘要", ja: "概要", ms: "Ringkasan", ko: "요약", ta: "சுருக்கம்")
+    }
+    public static var reportRawLogsSegment: String {
+        tr(en: "Raw Logs", zhHans: "原始日志", zhHant: "原始日誌", ja: "生ログ", ms: "Log Mentah", ko: "원본 로그", ta: "மூல பதிவுகள்")
+    }
+    public static var reportCopyAllButton: String {
+        tr(en: "Copy Full Report", zhHans: "一键复制全部", zhHant: "一鍵複製全部", ja: "すべてコピー", ms: "Salin Semua", ko: "전체 복사", ta: "அனைத்தையும் நகலெடு")
+    }
+    public static var reportCopiedToast: String {
+        tr(en: "Copied", zhHans: "已复制", zhHant: "已複製", ja: "コピー済み", ms: "Disalin", ko: "복사됨", ta: "நகலெடுக்கப்பட்டது")
+    }
+    public static var reportExportTxtButton: String {
+        tr(en: "Export .txt", zhHans: "导出分享 .txt", zhHant: "匯出分享 .txt", ja: ".txt を共有", ms: "Eksport .txt", ko: ".txt 내보내기", ta: ".txt ஏற்றுமதி")
+    }
 }

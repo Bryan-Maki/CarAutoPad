@@ -64,11 +64,14 @@ public enum LogExporter {
     }
 
     public static func exportToTemporaryFile() -> URL? {
-        let report = generateFullReport()
-        guard let data = report.data(using: .utf8) else { return nil }
+        return exportTextToTemporaryFile(generateFullReport(), filenamePrefix: "CarAutoPad-Diagnostics")
+    }
+
+    public static func exportTextToTemporaryFile(_ text: String, filenamePrefix: String = "CarAutoPad-TestReport") -> URL? {
+        guard let data = text.data(using: .utf8) else { return nil }
 
         let tempDir = FileManager.default.temporaryDirectory
-        let filename = "CarAutoPad-Diagnostics-\(Int(Date().timeIntervalSince1970)).txt"
+        let filename = "\(filenamePrefix)-\(Int(Date().timeIntervalSince1970)).txt"
         let fileURL = tempDir.appendingPathComponent(filename)
 
         do {

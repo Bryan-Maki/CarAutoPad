@@ -5,6 +5,34 @@ import VideoToolbox
 
 public typealias VideoRendererView = H264VideoRendererView
 
+public struct Video1sTelemetrySample: Sendable {
+    public let netFps: Int
+    public let enqFps: Int
+    public let rxMbps: Double
+    public let netGapMaxMs: Double
+    public let renderGapMaxMs: Double
+    public let parseAvgMs: Double
+    public let parseMaxMs: Double
+    public let layerWaitCount: Int
+    public let layerWaitMs: Double
+    public let qMax: Int
+    public let pacedQueueDepth: Int
+    public let qDrops: Int
+    public let notReadyDrops: Int
+    public let awaitingIDRDrops: Int
+}
+
+public struct VideoHitchSample: Sendable {
+    public let frameNumber: Int
+    public let renderGapMs: Double
+    public let bytes: Int
+    public let isKeyframe: Bool
+    public let parseMs: Double
+    public let layerWaitMs: Double
+    public let pendingQueueDepth: Int
+    public let ptsLeadMs: Double
+}
+
 public class H264VideoRendererView: UIView {
 
     public struct RendererDiagnostics {
@@ -34,6 +62,8 @@ public class H264VideoRendererView: UIView {
     public var onKeyframeRequested: (() -> Void)?
     public var onCorruptionDetected: ((String) -> Void)?
     public var onVideoSizeResolved: ((CGSize) -> Void)?
+    public var onVideo1sTelemetrySample: ((Video1sTelemetrySample) -> Void)?
+    public var onVideoHitchDetected: ((VideoHitchSample) -> Void)?
 
     public var codecWidth: Int = 1920 {
         didSet { if codecWidth != oldValue { updateGeometry() } }
@@ -963,6 +993,16 @@ public class H264VideoRendererView: UIView {
 
             if sessionHasRendered {
                 if (renderGapMs > 45.0 && renderGapMs < 2000.0) || (entry.parseMs + waitDurationMs > 12.0) {
+                    onVideoHitchDetected?(VideoHitchSample(
+                        frameNumber: decodedFrameCount,
+                        renderGapMs: renderGapMs,
+                        bytes: entry.frameBytes,
+                        isKeyframe: entry.isKeyframe,
+                        parseMs: entry.parseMs,
+                        layerWaitMs: waitDurationMs,
+                        pendingQueueDepth: pendingQ,
+                        ptsLeadMs: ptsLeadMs
+                    ))
                     AppLog.category(
                         .videoTelemetry,
                         "[VIDEO-HITCH] frame=#\(decodedFrameCount) renderGap=\(String(format: "%.1f", renderGapMs))ms netGap=\(String(format: "%.1f", renderGapMs))ms bytes=\(entry.frameBytes) isIDR=\(entry.isKeyframe) parseMs=\(String(format: "%.2f", entry.parseMs))ms layerWaitMs=\(String(format: "%.2f", waitDurationMs))ms pendingQ=\(pendingQ) ptsLead=\(String(format: "%.1f", ptsLeadMs))ms",
@@ -1005,6 +1045,25 @@ public class H264VideoRendererView: UIView {
                 lastReportedQDrops = currentDiag.queueDrops
                 lastReportedNotReadyDrops = currentDiag.notReadyDrops
                 lastReportedAwaitingIdrDrops = currentDiag.awaitingIDRDrops
+
+                let rxMbpsVal = Double(netStats.bytes * 8) / (elapsed * 1_000_000.0)
+                let parseAvgVal = enqueuedFrames1s > 0 ? (parseDurationMsSum1s / Double(enqueuedFrames1s)) : 0.0
+                onVideo1sTelemetrySample?(Video1sTelemetrySample(
+                    netFps: netFps,
+                    enqFps: enqFps,
+                    rxMbps: rxMbpsVal,
+                    netGapMaxMs: netStats.maxGapMs,
+                    renderGapMaxMs: renderGapMaxMs1s,
+                    parseAvgMs: parseAvgVal,
+                    parseMaxMs: maxParseMs1s,
+                    layerWaitCount: layerWaitCount1s,
+                    layerWaitMs: layerWaitDurationMsSum1s,
+                    qMax: qMax1s,
+                    pacedQueueDepth: queuedPacedSampleCount,
+                    qDrops: qDrop,
+                    notReadyDrops: nrDrop,
+                    awaitingIDRDrops: idrDrop
+                ))
 
                 AppLog.category(
                     .videoTelemetry,

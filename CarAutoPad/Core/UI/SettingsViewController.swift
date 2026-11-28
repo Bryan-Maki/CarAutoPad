@@ -40,6 +40,7 @@ final class SettingsViewController: UIViewController, UITableViewDataSource, UIT
     var onSettingsChanged: ((ChangeImpact) -> Void)?
     var onProvideDiagnosticLines: (() -> [String])?
     var openSettingsUrlHandler: ((URL) -> Void)?
+    var onRequestLiveProjectionTest: (() -> Void)?
     var connectionManager: ConnectionManager = ConnectionManager.shared
 
     private lazy var tableView: UITableView = {
@@ -132,7 +133,7 @@ final class SettingsViewController: UIViewController, UITableViewDataSource, UIT
         case .connectionAutomation:
             return 2
         case .diagnosticsBackup:
-            return 7
+            return 9
         }
     }
 
@@ -589,31 +590,52 @@ final class SettingsViewController: UIViewController, UITableViewDataSource, UIT
             return cell
 
         case 2:
+            let cell = UITableViewCell(style: .subtitle, reuseIdentifier: nil)
+            cell.accessibilityIdentifier = "settings.homeSelfTest"
+            cell.textLabel?.text = L10n.homeSelfTestRow
+            cell.detailTextLabel?.text = L10n.homeSelfTestSubtitle
+            cell.detailTextLabel?.textColor = .secondaryLabel
+            cell.accessoryType = .disclosureIndicator
+            return cell
+
+        case 3:
+            let cell = UITableViewCell(style: .subtitle, reuseIdentifier: nil)
+            cell.accessibilityIdentifier = "settings.liveProjectionTest"
+            let isRunning = connectionManager.state == .running
+            cell.textLabel?.text = L10n.liveProjectionTestRow
+            cell.detailTextLabel?.text = isRunning ? nil : L10n.liveProjectionTestRequiresConnection
+            cell.detailTextLabel?.textColor = .secondaryLabel
+            cell.accessoryType = isRunning ? .disclosureIndicator : .none
+            cell.selectionStyle = isRunning ? .default : .none
+            cell.contentView.alpha = isRunning ? 1.0 : CarAutoPadTheme.lockedAlpha
+            return cell
+
+        case 4:
             let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
             cell.textLabel?.text = L10n.liveDiagnosticsReportRow
             cell.accessoryType = .disclosureIndicator
             return cell
 
-        case 3:
+        case 5:
             let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
             cell.textLabel?.text = L10n.exportShareSessionLogsRow
             cell.accessoryType = .disclosureIndicator
             return cell
 
-        case 4:
+        case 6:
             let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
             cell.textLabel?.text = L10n.clearAllDiagnosticLogsRow
             cell.textLabel?.textColor = .systemOrange
             cell.textLabel?.font = .systemFont(ofSize: 17, weight: .semibold)
             return cell
 
-        case 5:
+        case 7:
             let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
             cell.textLabel?.text = L10n.backupRestoreSettingsRow
             cell.accessoryType = .disclosureIndicator
             return cell
 
-        case 6:
+        case 8:
             let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
             cell.textLabel?.text = L10n.resetAllSettingsRow
             cell.textLabel?.textColor = .systemRed
@@ -653,14 +675,25 @@ final class SettingsViewController: UIViewController, UITableViewDataSource, UIT
             case 1:
                 presentDebugLogCategories()
             case 2:
-                presentLiveDiagnostics()
+                let report = DiagnosticTestRunner.shared.runHomeSelfTest()
+                let reportVC = DiagnosticReportViewController(report: report)
+                let nav = UINavigationController(rootViewController: reportVC)
+                nav.modalPresentationStyle = .formSheet
+                present(nav, animated: true)
             case 3:
-                presentLogExportMenu(sourceView: tableView.cellForRow(at: indexPath) ?? tableView)
+                guard connectionManager.state == .running else { break }
+                dismiss(animated: true) { [weak self] in
+                    self?.onRequestLiveProjectionTest?()
+                }
             case 4:
-                clearDiagnosticLogs(sourceView: tableView.cellForRow(at: indexPath) ?? tableView)
+                presentLiveDiagnostics()
             case 5:
-                presentBackupRestoreMenu(sourceView: tableView.cellForRow(at: indexPath) ?? tableView)
+                presentLogExportMenu(sourceView: tableView.cellForRow(at: indexPath) ?? tableView)
             case 6:
+                clearDiagnosticLogs(sourceView: tableView.cellForRow(at: indexPath) ?? tableView)
+            case 7:
+                presentBackupRestoreMenu(sourceView: tableView.cellForRow(at: indexPath) ?? tableView)
+            case 8:
                 presentResetDefaultsAlert()
             default:
                 break

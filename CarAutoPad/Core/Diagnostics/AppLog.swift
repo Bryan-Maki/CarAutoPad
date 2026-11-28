@@ -53,7 +53,8 @@ public final class AppLog: @unchecked Sendable {
     public static let maxFileSizeBytes: Int64 = 2 * 1024 * 1024
 
     private let lock = NSLock()
-    private var memoryBuffer: [String] = []
+    private var memoryBuffer: [(seq: UInt64, line: String)] = []
+    private var nextSequenceId: UInt64 = 1
     private let writeQueue = DispatchQueue(label: "com.carautopad.applog.file", qos: .utility)
     private var currentFileHandle: FileHandle?
     private var currentFileURL: URL?
@@ -119,7 +120,9 @@ public final class AppLog: @unchecked Sendable {
         lock.lock()
         let timestamp = dateFormatter.string(from: Date())
         let line = "[\(timestamp)] [\(level.rawValue)] [\(tag)] \(message)"
-        memoryBuffer.append(line)
+        let seq = nextSequenceId
+        nextSequenceId &+= 1
+        memoryBuffer.append((seq: seq, line: line))
         if memoryBuffer.count > Self.maxMemoryLines {
             memoryBuffer.removeFirst(memoryBuffer.count - Self.maxMemoryLines)
         }
@@ -178,14 +181,37 @@ public final class AppLog: @unchecked Sendable {
         shared.log(level: .error, tag: tag, message: message)
     }
 
+    public func currentLogCursor() -> UInt64 {
+        lock.lock()
+        defer { lock.unlock() }
+        return nextSequenceId > 0 ? nextSequenceId - 1 : 0
+    }
+
+    public func logs(since cursor: UInt64, maxLines: Int = 4000) -> (lines: [String], truncatedCount: Int) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !memoryBuffer.isEmpty else {
+            return ([], 0)
+        }
+        let firstSeq = memoryBuffer[0].seq
+        var dropped = firstSeq > (cursor &+ 1) ? Int(firstSeq - cursor - 1) : 0
+        let matched = memoryBuffer.lazy.filter { $0.seq > cursor }.map(\.line)
+        let allMatched = Array(matched)
+        if allMatched.count > maxLines {
+            dropped += (allMatched.count - maxLines)
+            return (Array(allMatched.suffix(maxLines)), dropped)
+        }
+        return (allMatched, dropped)
+    }
+
     public func recentLogs(maxLines: Int = 4000) -> [String] {
         lock.lock()
         defer { lock.unlock() }
         let count = memoryBuffer.count
         if count <= maxLines {
-            return memoryBuffer
+            return memoryBuffer.map(\.line)
         }
-        return Array(memoryBuffer[(count - maxLines)...])
+        return memoryBuffer[(count - maxLines)...].map(\.line)
     }
 
     public func allLogText() -> String {

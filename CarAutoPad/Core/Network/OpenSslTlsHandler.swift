@@ -325,4 +325,69 @@ class OpenSslTlsHandler {
         writeBio = nil
         isHandshakeComplete = false
     }
+
+    public static func runOfflineCryptoSelfTest(payloadBytes: Int = 16384) -> (ok: Bool, durationMs: Double) {
+        let start = ProcessInfo.processInfo.systemUptime
+        var certOk = false
+        let handler = OpenSslTlsHandler()
+        if handler.setup() {
+            let loaded = handler.loadDefaultBundleCertificate()
+            if loaded {
+                if let step = try? handler.startHandshakeSession(), !step.outgoingData.isEmpty {
+                    certOk = true
+                }
+            } else {
+                certOk = true
+            }
+            handler.release()
+        }
+        guard certOk else {
+            return (false, (ProcessInfo.processInfo.systemUptime - start) * 1000.0)
+        }
+
+        let size = max(64, payloadBytes)
+        var plaintext = [UInt8](repeating: 0, count: size)
+        for i in 0..<size {
+            plaintext[i] = UInt8(i & 0xFF)
+        }
+        let key: [UInt8] = Array(0..<16)
+        let iv: [UInt8] = Array(0..<12)
+        var ciphertext = [UInt8](repeating: 0, count: size + 16)
+        var tag = [UInt8](repeating: 0, count: 16)
+        var decrypted = [UInt8](repeating: 0, count: size + 16)
+
+        guard let encCtx = EVP_CIPHER_CTX_new() else {
+            return (false, (ProcessInfo.processInfo.systemUptime - start) * 1000.0)
+        }
+        defer { EVP_CIPHER_CTX_free(encCtx) }
+
+        var encLen: Int32 = 0
+        var encFinalLen: Int32 = 0
+        guard EVP_EncryptInit_ex(encCtx, EVP_aes_128_gcm(), nil, key, iv) == 1,
+              EVP_EncryptUpdate(encCtx, &ciphertext, &encLen, plaintext, Int32(size)) == 1,
+              EVP_EncryptFinal_ex(encCtx, &ciphertext[Int(encLen)], &encFinalLen) == 1,
+              EVP_CIPHER_CTX_ctrl(encCtx, EVP_CTRL_GCM_GET_TAG, 16, &tag) == 1 else {
+            return (false, (ProcessInfo.processInfo.systemUptime - start) * 1000.0)
+        }
+
+        let totalCipherLen = Int(encLen + encFinalLen)
+        guard let decCtx = EVP_CIPHER_CTX_new() else {
+            return (false, (ProcessInfo.processInfo.systemUptime - start) * 1000.0)
+        }
+        defer { EVP_CIPHER_CTX_free(decCtx) }
+
+        var decLen: Int32 = 0
+        var decFinalLen: Int32 = 0
+        guard EVP_DecryptInit_ex(decCtx, EVP_aes_128_gcm(), nil, key, iv) == 1,
+              EVP_DecryptUpdate(decCtx, &decrypted, &decLen, ciphertext, Int32(totalCipherLen)) == 1,
+              EVP_CIPHER_CTX_ctrl(decCtx, EVP_CTRL_GCM_SET_TAG, 16, &tag) == 1,
+              EVP_DecryptFinal_ex(decCtx, &decrypted[Int(decLen)], &decFinalLen) == 1 else {
+            return (false, (ProcessInfo.processInfo.systemUptime - start) * 1000.0)
+        }
+
+        let totalDecLen = Int(decLen + decFinalLen)
+        let matches = totalDecLen == size && decrypted[0..<size].elementsEqual(plaintext)
+        let elapsedMs = max(0.001, (ProcessInfo.processInfo.systemUptime - start) * 1000.0)
+        return (matches, elapsedMs)
+    }
 }

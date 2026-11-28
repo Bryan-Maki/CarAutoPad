@@ -5,6 +5,7 @@ final class ProjectionQuickMenuView: UIView {
     var onNightModeChanged: (() -> Void)?
     var onHudToggled: ((Bool) -> Void)?
     var onAudioChanged: (() -> Void)?
+    var onLiveTestTapped: (() -> Void)?
     var onOpenFullSettings: (() -> Void)?
     var onDisconnectTapped: (() -> Void)?
     var onDismissRequested: (() -> Void)?
@@ -77,6 +78,8 @@ final class ProjectionQuickMenuView: UIView {
     private let mediaMuteTitleLabel = UILabel()
     let mediaMuteSwitch = UISwitch()
 
+    private let liveTestIcon = UIImageView()
+    let liveTestLabel = UILabel()
     private let openSettingsLabel = UILabel()
     private let disconnectLabel = UILabel()
 
@@ -255,6 +258,20 @@ final class ProjectionQuickMenuView: UIView {
         contentStack.addArrangedSubview(controlsStack)
         contentStack.addArrangedSubview(makeGlassHairline())
 
+        // 2E) 15s Live Projection Benchmark Row
+        let liveTestAction = makeActionRow(
+            iconName: "waveform.path.ecg",
+            iconColor: CarAutoPadTheme.accentGreen,
+            iconView: liveTestIcon,
+            label: liveTestLabel,
+            labelColor: .white,
+            showChevron: false,
+            accessibilityId: "quickMenuLiveTest",
+            action: #selector(liveTestTapped)
+        )
+        contentStack.addArrangedSubview(liveTestAction)
+        contentStack.addArrangedSubview(makeGlassHairline())
+
         // 3) Open Full Settings Row
         let settingsAction = makeActionRow(
             iconName: "slider.horizontal.3",
@@ -292,6 +309,7 @@ final class ProjectionQuickMenuView: UIView {
     private func makeActionRow(
         iconName: String,
         iconColor: UIColor,
+        iconView: UIImageView? = nil,
         label: UILabel,
         labelColor: UIColor,
         showChevron: Bool,
@@ -303,7 +321,8 @@ final class ProjectionQuickMenuView: UIView {
         ctrl.accessibilityIdentifier = accessibilityId
         ctrl.addTarget(self, action: action, for: .touchUpInside)
 
-        let icon = UIImageView(image: UIImage(systemName: iconName, withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .medium)))
+        let icon = iconView ?? UIImageView()
+        icon.image = UIImage(systemName: iconName, withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .medium))
         icon.tintColor = iconColor
         icon.contentMode = .scaleAspectFit
         icon.translatesAutoresizingMaskIntoConstraints = false
@@ -374,6 +393,7 @@ final class ProjectionQuickMenuView: UIView {
         hudTitleLabel.text = L10n.quickMenuHudRow
         duckingTitleLabel.text = L10n.quickMenuNavDuckingRow
         mediaMuteTitleLabel.text = L10n.quickMenuMediaMuteRow
+        liveTestLabel.text = L10n.quickMenuStartLiveTest
         openSettingsLabel.text = L10n.quickMenuOpenFullSettings
         disconnectLabel.text = L10n.quickMenuDisconnectAction
 
@@ -469,6 +489,25 @@ final class ProjectionQuickMenuView: UIView {
         ProjectionSettings.isMediaChannelEnabled = !mediaMuteSwitch.isOn
         PCMAudioPlayer.shared.refreshVolumes()
         onAudioChanged?()
+    }
+
+    func updateLiveTestState(isRunning: Bool, remainingSeconds: Int) {
+        let symCfg = UIImage.SymbolConfiguration(pointSize: 15, weight: .medium)
+        if isRunning {
+            liveTestIcon.image = UIImage(systemName: "stop.circle.fill", withConfiguration: symCfg)
+            liveTestIcon.tintColor = CarAutoPadTheme.accentOrange
+            liveTestLabel.text = L10n.quickMenuStopLiveTest(remainingSeconds)
+            liveTestLabel.textColor = CarAutoPadTheme.accentOrange
+        } else {
+            liveTestIcon.image = UIImage(systemName: "waveform.path.ecg", withConfiguration: symCfg)
+            liveTestIcon.tintColor = CarAutoPadTheme.accentGreen
+            liveTestLabel.text = L10n.quickMenuStartLiveTest
+            liveTestLabel.textColor = .white
+        }
+    }
+
+    @objc private func liveTestTapped() {
+        onLiveTestTapped?()
     }
 
     @objc private func openSettingsTapped() {

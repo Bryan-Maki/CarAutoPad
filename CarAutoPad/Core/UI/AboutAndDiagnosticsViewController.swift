@@ -7,6 +7,7 @@ final class AboutAndDiagnosticsViewController: UIViewController {
     var onSettingsChanged: ((SettingsViewController.ChangeImpact) -> Void)?
     var onProvideDiagnosticLines: (() -> [String])?
     var onProvideVideoDiagnostics: (() -> (codec: String, droppedFrames: Int))?
+    var onRequestLiveProjectionTest: (() -> Void)?
 
     private(set) var isShowingDiagnosticsSubpage: Bool = false
     private var versionTapCount: Int = 0
@@ -63,6 +64,14 @@ final class AboutAndDiagnosticsViewController: UIViewController {
     private let autoReconnectLabel = UILabel()
     let autoResumeSwitch = UISwitch()
     private let autoResumeLabel = UILabel()
+
+    private let testModesHeaderLabel = CarAutoPadTheme.makeSectionHeaderLabel(L10n.diagSectionTestModes)
+    let homeSelfTestRow = UIControl()
+    private let homeSelfTestLabel = UILabel()
+    private let homeSelfTestSubLabel = UILabel()
+    let liveProjectionTestRow = UIControl()
+    private let liveProjectionTestLabel = UILabel()
+    private let liveProjectionTestSubLabel = UILabel()
 
     let debugModeSwitch = UISwitch()
     private let debugModeLabel = UILabel()
@@ -376,6 +385,48 @@ final class AboutAndDiagnosticsViewController: UIViewController {
         autoStack.addArrangedSubview(makeSwitchRow(label: autoResumeLabel, toggle: autoResumeSwitch))
         leftCol.addArrangedSubview(autoCard)
 
+        // Diagnostic Test Modes Card
+        let testModesSec = UIStackView()
+        testModesSec.axis = .vertical
+        testModesSec.spacing = 8
+        testModesSec.addArrangedSubview(testModesHeaderLabel)
+
+        let testModesCard = CarAutoPadTheme.makeCard(cornerRadius: 20)
+        let testModesStack = UIStackView()
+        testModesStack.translatesAutoresizingMaskIntoConstraints = false
+        testModesStack.axis = .vertical
+        testModesCard.addSubview(testModesStack)
+        NSLayoutConstraint.activate([
+            testModesStack.topAnchor.constraint(equalTo: testModesCard.topAnchor),
+            testModesStack.bottomAnchor.constraint(equalTo: testModesCard.bottomAnchor),
+            testModesStack.leadingAnchor.constraint(equalTo: testModesCard.leadingAnchor),
+            testModesStack.trailingAnchor.constraint(equalTo: testModesCard.trailingAnchor)
+        ])
+
+        configureTestActionRow(
+            control: homeSelfTestRow,
+            accessibilityId: "diagnostics.homeSelfTest",
+            iconName: "checkmark.shield.fill",
+            iconColor: CarAutoPadTheme.accentBlue,
+            titleLabel: homeSelfTestLabel,
+            subLabel: homeSelfTestSubLabel,
+            action: #selector(homeSelfTestTapped)
+        )
+        configureTestActionRow(
+            control: liveProjectionTestRow,
+            accessibilityId: "diagnostics.liveProjectionTest",
+            iconName: "waveform.path.ecg",
+            iconColor: CarAutoPadTheme.accentGreen,
+            titleLabel: liveProjectionTestLabel,
+            subLabel: liveProjectionTestSubLabel,
+            action: #selector(liveProjectionTestTapped)
+        )
+        testModesStack.addArrangedSubview(homeSelfTestRow)
+        testModesStack.addArrangedSubview(CarAutoPadTheme.makeHairline(leadingInset: 18))
+        testModesStack.addArrangedSubview(liveProjectionTestRow)
+        testModesSec.addArrangedSubview(testModesCard)
+        leftCol.addArrangedSubview(testModesSec)
+
         let maintCard = CarAutoPadTheme.makeCard(cornerRadius: 20)
         let maintStack = UIStackView()
         maintStack.translatesAutoresizingMaskIntoConstraints = false
@@ -642,6 +693,10 @@ final class AboutAndDiagnosticsViewController: UIViewController {
 
         autoReconnectLabel.text = L10n.autoReconnectRow
         autoResumeLabel.text = L10n.autoResumePlaybackRow
+        testModesHeaderLabel.text = L10n.diagSectionTestModes
+        homeSelfTestLabel.text = L10n.homeSelfTestRow
+        homeSelfTestSubLabel.text = L10n.homeSelfTestSubtitle
+        liveProjectionTestLabel.text = L10n.liveProjectionTestRow
         debugModeLabel.text = L10n.debugModeRow
         logCategoriesRowLabel.text = L10n.debugLogCategoriesRow
         liveDiagnosticsRowLabel.text = L10n.liveDiagnosticsReportRow
@@ -808,6 +863,12 @@ final class AboutAndDiagnosticsViewController: UIViewController {
         autoResumeSwitch.isOn = ProjectionSettings.autoResumePlayback
         debugModeSwitch.isOn = ProjectionSettings.isDebugModeEnabled
 
+        let isRunning = connectionManager.state == .running
+        liveProjectionTestRow.isEnabled = isRunning
+        liveProjectionTestRow.alpha = isRunning ? 1.0 : CarAutoPadTheme.lockedAlpha
+        liveProjectionTestSubLabel.text = isRunning ? nil : L10n.liveProjectionTestRequiresConnection
+        liveProjectionTestSubLabel.isHidden = isRunning
+
         let enabledCount = DebugLogCategory.allCases.filter { ProjectionSettings.isDebugCategoryEnabled($0) }.count
         logCategoriesCountLabel.text = L10n.debugCategoriesEnabledCount(enabled: enabledCount, total: DebugLogCategory.allCases.count)
         for cat in DebugLogCategory.allCases {
@@ -913,6 +974,69 @@ final class AboutAndDiagnosticsViewController: UIViewController {
 
     @objc private func hideDiagnosticsTapped() {
         hideDiagnosticsAndReturnToAbout(animated: true)
+    }
+
+    private func configureTestActionRow(
+        control: UIControl,
+        accessibilityId: String,
+        iconName: String,
+        iconColor: UIColor,
+        titleLabel: UILabel,
+        subLabel: UILabel,
+        action: Selector
+    ) {
+        control.translatesAutoresizingMaskIntoConstraints = false
+        control.accessibilityIdentifier = accessibilityId
+        control.addTarget(self, action: action, for: .touchUpInside)
+
+        let icon = UIImageView(image: UIImage(systemName: iconName, withConfiguration: UIImage.SymbolConfiguration(pointSize: 16, weight: .medium)))
+        icon.tintColor = iconColor
+        icon.contentMode = .scaleAspectFit
+        icon.translatesAutoresizingMaskIntoConstraints = false
+        icon.widthAnchor.constraint(equalToConstant: 20).isActive = true
+
+        titleLabel.font = .systemFont(ofSize: 14, weight: .medium)
+        titleLabel.textColor = .label
+        subLabel.font = .systemFont(ofSize: 12, weight: .regular)
+        subLabel.textColor = .secondaryLabel
+        subLabel.numberOfLines = 1
+
+        let textStack = UIStackView(arrangedSubviews: [titleLabel, subLabel])
+        textStack.axis = .vertical
+        textStack.spacing = 2
+
+        let chev = UIImageView(image: UIImage(systemName: "chevron.right", withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .semibold)))
+        chev.tintColor = .tertiaryLabel
+        chev.setContentHuggingPriority(.required, for: .horizontal)
+
+        let row = UIStackView(arrangedSubviews: [icon, textStack, chev])
+        row.translatesAutoresizingMaskIntoConstraints = false
+        row.axis = .horizontal
+        row.spacing = 12
+        row.alignment = .center
+        row.isUserInteractionEnabled = false
+        control.addSubview(row)
+
+        NSLayoutConstraint.activate([
+            control.heightAnchor.constraint(greaterThanOrEqualToConstant: 54),
+            row.topAnchor.constraint(equalTo: control.topAnchor, constant: 10),
+            row.bottomAnchor.constraint(equalTo: control.bottomAnchor, constant: -10),
+            row.leadingAnchor.constraint(equalTo: control.leadingAnchor, constant: 18),
+            row.trailingAnchor.constraint(equalTo: control.trailingAnchor, constant: -18)
+        ])
+    }
+
+    @objc private func homeSelfTestTapped() {
+        let report = DiagnosticTestRunner.shared.runHomeSelfTest()
+        let reportVC = DiagnosticReportViewController(report: report)
+        let nav = UINavigationController(rootViewController: reportVC)
+        nav.modalPresentationStyle = .formSheet
+        present(nav, animated: true)
+    }
+
+    @objc private func liveProjectionTestTapped() {
+        guard connectionManager.state == .running else { return }
+        onRequestLiveProjectionTest?()
     }
 
     @objc private func autoReconnectChanged() {

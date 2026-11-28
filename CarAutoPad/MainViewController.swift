@@ -508,6 +508,9 @@ final class MainViewController: UIViewController {
             let codec = ProjectionSettings.videoCodecPreference == .hevc ? "HEVC" : "H.264"
             return (codec, self?.videoRenderer.droppedFrames ?? 0)
         }
+        aboutPanelVC.onRequestLiveProjectionTest = { [weak self] in
+            self?.startLiveProjectionTestFlow()
+        }
     }
 
     private func wireVideoAndGeometryCallbacks() {
@@ -870,6 +873,19 @@ final class MainViewController: UIViewController {
         menu.onAudioChanged = { [weak self] in
             self?.handleSettingsImpact(.audioVolumeOrDuckingChanged)
         }
+        menu.updateLiveTestState(
+            isRunning: DiagnosticTestRunner.shared.isRunningLiveTest,
+            remainingSeconds: activeLiveTestRemainingSeconds
+        )
+        menu.onLiveTestTapped = { [weak self] in
+            guard let self = self else { return }
+            self.dismissProjectionQuickMenu(animated: true)
+            if DiagnosticTestRunner.shared.isRunningLiveTest {
+                DiagnosticTestRunner.shared.stopEarly()
+            } else {
+                self.startLiveProjectionTestFlow()
+            }
+        }
         menu.onOpenFullSettings = { [weak self] in
             self?.dismissProjectionQuickMenu(animated: true)
             self?.presentSettingsMenu()
@@ -995,6 +1011,9 @@ final class MainViewController: UIViewController {
         settingsVC.onProvideDiagnosticLines = { [weak self] in
             self?.combinedDiagnosticLines() ?? []
         }
+        settingsVC.onRequestLiveProjectionTest = { [weak self] in
+            self?.startLiveProjectionTestFlow()
+        }
 
         let nav = UINavigationController(rootViewController: settingsVC)
         nav.modalPresentationStyle = .formSheet
@@ -1050,6 +1069,7 @@ final class MainViewController: UIViewController {
             refreshSystemGestureDeferral()
 
         case .disconnecting:
+            DiagnosticTestRunner.shared.handleConnectionDroppedIfTesting()
             stopVideoWatchdog()
             dismissProjectionQuickMenu(animated: false)
             videoContainerView.isHidden = true
@@ -1059,6 +1079,7 @@ final class MainViewController: UIViewController {
             refreshSystemGestureDeferral()
 
         case .error(let message):
+            DiagnosticTestRunner.shared.handleConnectionDroppedIfTesting()
             let lower = message.lowercased()
             if lower.contains("5277") || lower.contains("refused") {
                 ConnectionIssueStore.shared.raise(issue: .connectionRefused5277)
@@ -1081,6 +1102,45 @@ final class MainViewController: UIViewController {
         aboutPanelVC.refreshDynamicData()
         updatePerformanceOverlayState()
         updateConnectionIssueBanner()
+    }
+
+    private var activeLiveTestRemainingSeconds: Int = 15
+
+    func startLiveProjectionTestFlow() {
+        guard connectionManager.state == .running else { return }
+        activeLiveTestRemainingSeconds = 15
+        performanceOverlayView.isHidden = false
+        performanceOverlayBlurView.isHidden = false
+        videoContainerView.bringSubviewToFront(performanceOverlayBlurView)
+        videoContainerView.bringSubviewToFront(performanceOverlayView)
+        performanceOverlayView.setTestCountdown(secondsRemaining: 15)
+        refreshPerformanceOverlay()
+
+        DiagnosticTestRunner.shared.startLiveProjectionTest(
+            durationSeconds: 15.0,
+            connectionManager: connectionManager,
+            videoRenderer: videoRenderer,
+            onProgress: { [weak self] remaining in
+                guard let self = self else { return }
+                self.activeLiveTestRemainingSeconds = remaining
+                self.performanceOverlayView.setTestCountdown(secondsRemaining: remaining)
+                self.quickMenuOverlay?.updateLiveTestState(isRunning: true, remainingSeconds: remaining)
+            },
+            onCompletion: { [weak self] report in
+                guard let self = self else { return }
+                self.performanceOverlayView.setTestCountdown(secondsRemaining: nil)
+                self.updatePerformanceOverlayState()
+                self.presentDiagnosticReport(report)
+            }
+        )
+    }
+
+    func presentDiagnosticReport(_ report: DiagnosticTestReport) {
+        let reportVC = DiagnosticReportViewController(report: report)
+        let nav = UINavigationController(rootViewController: reportVC)
+        nav.modalPresentationStyle = .formSheet
+        let presenter = presentedViewController ?? self
+        presenter.present(nav, animated: true)
     }
 
     func updatePerformanceOverlayState() {

@@ -36,6 +36,22 @@ extension AapTransportDelegate {
     func aapTransportDidDetectSilentPeerOnInitialHandshake(_ transport: AapTransport) {}
 }
 
+public struct TouchLatencySample: Sendable {
+    public let action: String
+    public let uiToDispatchMs: Double
+    public let queueWaitMs: Double
+    public let tlsEncryptSendMs: Double
+    public let totalTxMs: Double
+
+    public init(action: String, uiToDispatchMs: Double, queueWaitMs: Double, tlsEncryptSendMs: Double, totalTxMs: Double) {
+        self.action = action
+        self.uiToDispatchMs = uiToDispatchMs
+        self.queueWaitMs = queueWaitMs
+        self.tlsEncryptSendMs = tlsEncryptSendMs
+        self.totalTxMs = totalTxMs
+    }
+}
+
 public struct AapPeerDeviceInfo: Equatable {
     public let deviceName: String
     public let phoneBrand: String
@@ -86,6 +102,8 @@ enum AapTransportState: Equatable {
 
 class AapTransport {
     weak var delegate: AapTransportDelegate?
+    public var onPingRttSample: ((Double) -> Void)?
+    public var onTouchLatencySample: ((TouchLatencySample) -> Void)?
 
     private let connection: ByteStreamConnection
     private let tlsHandler = OpenSslTlsHandler()
@@ -767,6 +785,14 @@ class AapTransport {
             let encEnd = ProcessInfo.processInfo.systemUptime
             let encMs = max(0, (encEnd - encStart) * 1000.0)
             let totalTxMs = max(0, (encEnd - item.touchTimestamp) * 1000.0)
+
+            onTouchLatencySample?(TouchLatencySample(
+                action: "\(item.action)",
+                uiToDispatchMs: uiToDispatchMs,
+                queueWaitMs: queueWaitMs,
+                tlsEncryptSendMs: encMs,
+                totalTxMs: totalTxMs
+            ))
 
             var shouldLog = false
             if item.action == .DOWN || item.action == .UP || item.action == .POINTER_DOWN || item.action == .POINTER_UP {
@@ -1564,6 +1590,9 @@ class AapTransport {
 
         case AapMessageType.PING_RESPONSE.rawValue:
             let rttMs = self.lastPingSentUptime > 0 ? (ProcessInfo.processInfo.systemUptime - self.lastPingSentUptime) * 1000.0 : 0
+            if rttMs > 0 {
+                onPingRttSample?(rttMs)
+            }
             AppLog.category(.connectionHandshake, "[CONN] Received PING_RESPONSE from phone, RTT=\(String(format: "%.1f", rttMs))ms", tag: "AapTransport")
             AppLog.category(.protocolControl, "[PROTO] Received PING_RESPONSE, RTT=\(String(format: "%.1f", rttMs))ms", tag: "AapTransport")
 

@@ -687,4 +687,47 @@ final class ViewControllersSmokeTests: XCTestCase {
         XCTAssertFalse(ProjectionSettings.isEdgeSwipeProtectionEnabled)
         XCTAssertEqual(receivedImpact, .uiOnly)
     }
+
+    @MainActor
+    func testDiagnosticReportViewControllerAndThreeEntryPoints() {
+        // 1. DiagnosticReportViewController renders summary & raw logs
+        let report = DiagnosticTestRunner.shared.runHomeSelfTest()
+        let reportVC = DiagnosticReportViewController(report: report)
+        reportVC.loadViewIfNeeded()
+        reportVC.view.layoutIfNeeded()
+        XCTAssertEqual(reportVC.report.mode, .homeSelfTest)
+
+        // 2. ProjectionQuickMenuView includes quickMenuLiveTest and updates countdown state
+        let quickMenu = ProjectionQuickMenuView()
+        quickMenu.layoutIfNeeded()
+        XCTAssertEqual(quickMenu.liveTestLabel.text, L10n.quickMenuStartLiveTest)
+        quickMenu.updateLiveTestState(isRunning: true, remainingSeconds: 12)
+        XCTAssertEqual(quickMenu.liveTestLabel.text, L10n.quickMenuStopLiveTest(12))
+
+        // 3. AboutAndDiagnosticsViewController test mode rows reflect connection state
+        let aboutVC = AboutAndDiagnosticsViewController()
+        aboutVC.loadViewIfNeeded()
+        ConnectionManager.shared.setStateForTesting(.disconnected)
+        aboutVC.refreshDynamicData()
+        XCTAssertTrue(aboutVC.homeSelfTestRow.isEnabled)
+        XCTAssertFalse(aboutVC.liveProjectionTestRow.isEnabled)
+
+        ConnectionManager.shared.setStateForTesting(.running)
+        aboutVC.refreshDynamicData()
+        XCTAssertTrue(aboutVC.liveProjectionTestRow.isEnabled)
+
+        // 4. SettingsViewController preserves row 0 (Debug Mode) and adds rows 2 & 3
+        let settingsVC = SettingsViewController()
+        settingsVC.loadViewIfNeeded()
+        guard let tableView = settingsVC.view.subviews.first(where: { $0 is UITableView }) as? UITableView else {
+            XCTFail("SettingsViewController must contain a UITableView")
+            return
+        }
+        let diagSec = SettingsViewController.SettingsSection.diagnosticsBackup.rawValue
+        XCTAssertEqual(settingsVC.tableView(tableView, numberOfRowsInSection: diagSec), 9)
+        let row2 = settingsVC.tableView(tableView, cellForRowAt: IndexPath(row: 2, section: diagSec))
+        let row3 = settingsVC.tableView(tableView, cellForRowAt: IndexPath(row: 3, section: diagSec))
+        XCTAssertEqual(row2.accessibilityIdentifier, "settings.homeSelfTest")
+        XCTAssertEqual(row3.accessibilityIdentifier, "settings.liveProjectionTest")
+    }
 }

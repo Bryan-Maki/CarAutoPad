@@ -837,5 +837,88 @@ final class Phase6DiagnosticsAndPolishTests: XCTestCase {
         player.reset()
         XCTAssertFalse(player.speechActive)
     }
+
+    func testAppLogCursorAndRingBufferOverflowTruncation() {
+        let log = AppLog()
+        let startCursor = log.currentLogCursor()
+
+        log.log(level: .info, tag: "Test", message: "Line 1")
+        log.log(level: .info, tag: "Test", message: "Line 2")
+
+        let slice = log.logs(since: startCursor, maxLines: 100)
+        XCTAssertEqual(slice.lines.count, 2)
+        XCTAssertEqual(slice.truncatedCount, 0)
+        XCTAssertTrue(slice.lines[0].contains("Line 1"))
+        XCTAssertTrue(slice.lines[1].contains("Line 2"))
+
+        // Overflow ring buffer beyond maxMemoryLines (4000)
+        for i in 1...4050 {
+            log.log(level: .debug, tag: "Overflow", message: "Msg \(i)")
+        }
+        let overflowSlice = log.logs(since: startCursor, maxLines: 5000)
+        XCTAssertEqual(overflowSlice.lines.count, AppLog.maxMemoryLines)
+        XCTAssertEqual(overflowSlice.truncatedCount, 52)
+        XCTAssertTrue(overflowSlice.lines.last?.contains("Msg 4050") ?? false)
+    }
+
+    func testLogExporterTemporaryTextFileExport() {
+        let url = LogExporter.exportTextToTemporaryFile("TEST REPORT BODY", filenamePrefix: "CarAutoPad-UnitTestReport")
+        XCTAssertNotNil(url)
+        if let url = url {
+            XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))
+            let content = try? String(contentsOf: url, encoding: .utf8)
+            XCTAssertEqual(content, "TEST REPORT BODY")
+            try? FileManager.default.removeItem(at: url)
+        }
+    }
+
+    func testOpenSslOfflineCryptoSelfTestPasses() {
+        let res = OpenSslTlsHandler.runOfflineCryptoSelfTest(payloadBytes: 16384)
+        XCTAssertTrue(res.ok)
+        XCTAssertGreaterThan(res.durationMs, 0.0)
+    }
+
+    func testDiagnosticRunnerHomeSelfTestInHeadlessCI() {
+        let report = DiagnosticTestRunner.shared.runHomeSelfTest()
+        XCTAssertEqual(report.mode, .homeSelfTest)
+        XCTAssertFalse(report.findings.isEmpty)
+        XCTAssertTrue(report.summaryText.contains("CARAUTOPAD HOME SYSTEM SELF-TEST"))
+        XCTAssertTrue(report.summaryText.contains("Audio DSP Soft-Limiter"))
+        XCTAssertTrue(report.fullExportText.contains("=== RAW LOGS ==="))
+    }
+
+    func testDiagnosticBottleneckAnalyzerAllSixClassifications() {
+        // 1. SYSTEM_HEALTHY
+        let healthy = LiveBenchmarkInput(
+            targetFps: 60, rxFpsAvg: 59.8, rxFpsMin: 58, netGapMaxMs: 22.0,
+            rttP95Ms: 18.0, rttMaxMs: 24.0, rttJitterMs: 6.0,
+            parseMaxMs: 2.1, layerWaitCount: 0, hitchCount: 0,
+            qDropsDelta: 0, notReadyDropsDelta: 0, awaitingIDRDropsDelta: 0,
+            touchQueueWaitP95Ms: 1.5, touchTotalTxP95Ms: 5.2,
+            startThermalState: .nominal, endThermalState: .nominal
+        )
+        let healthyFindings = DiagnosticBottleneckAnalyzer.analyze(healthy)
+        XCTAssertEqual(healthyFindings.map(\.code), [.systemHealthy])
+        XCTAssertEqual(DiagnosticBottleneckAnalyzer.overallStatus(for: healthyFindings), .pass)
+
+        // 2. All 5 fault categories triggered simultaneously
+        let overloaded = LiveBenchmarkInput(
+            targetFps: 60, rxFpsAvg: 38.0, rxFpsMin: 24, netGapMaxMs: 185.0,
+            rttP95Ms: 145.0, rttMaxMs: 280.0, rttJitterMs: 95.0,
+            parseMaxMs: 18.5, layerWaitCount: 4, hitchCount: 7,
+            qDropsDelta: 3, notReadyDropsDelta: 2, awaitingIDRDropsDelta: 4,
+            touchQueueWaitP95Ms: 14.0, touchTotalTxP95Ms: 55.0,
+            startThermalState: .nominal, endThermalState: .serious
+        )
+        let faultFindings = DiagnosticBottleneckAnalyzer.analyze(overloaded)
+        let codes = Set(faultFindings.map(\.code))
+        XCTAssertTrue(codes.contains(.wifiBurstJitter))
+        XCTAssertTrue(codes.contains(.wirelessRttJitter))
+        XCTAssertTrue(codes.contains(.localDecodeBacklog))
+        XCTAssertTrue(codes.contains(.touchQueueBottleneck))
+        XCTAssertTrue(codes.contains(.thermalThrottling))
+        XCTAssertFalse(codes.contains(.systemHealthy))
+        XCTAssertEqual(DiagnosticBottleneckAnalyzer.overallStatus(for: faultFindings), .critical)
+    }
 }
 
