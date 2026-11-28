@@ -399,14 +399,14 @@ final class Phase6DiagnosticsAndPolishTests: XCTestCase {
         XCTAssertEqual(MotionBlurMode.strong.rawValue, 3)
 
         XCTAssertEqual(MotionBlurMode.off.title, "Off")
-        XCTAssertEqual(MotionBlurMode.light.title, "Subtle (Low-Latency)")
-        XCTAssertEqual(MotionBlurMode.medium.title, "Balanced (Smooth)")
-        XCTAssertEqual(MotionBlurMode.strong.title, "Strong (Max Pacing)")
+        XCTAssertEqual(MotionBlurMode.light.title, "Low")
+        XCTAssertEqual(MotionBlurMode.medium.title, "Medium")
+        XCTAssertEqual(MotionBlurMode.strong.title, "High")
 
         XCTAssertEqual(MotionBlurMode.off.shortTitle, "Off")
-        XCTAssertEqual(MotionBlurMode.light.shortTitle, "Subtle")
-        XCTAssertEqual(MotionBlurMode.medium.shortTitle, "Balanced")
-        XCTAssertEqual(MotionBlurMode.strong.shortTitle, "Strong")
+        XCTAssertEqual(MotionBlurMode.light.shortTitle, "Low")
+        XCTAssertEqual(MotionBlurMode.medium.shortTitle, "Medium")
+        XCTAssertEqual(MotionBlurMode.strong.shortTitle, "High")
 
         XCTAssertEqual(MotionBlurMode.off.maxBufferedFrames, 0)
         XCTAssertEqual(MotionBlurMode.light.maxBufferedFrames, 2)

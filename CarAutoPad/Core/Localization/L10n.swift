@@ -543,53 +543,29 @@ public enum L10n {
     }
 
     public static var motionBlurOffTitle: String {
-        tr(en: "Off", zhHans: "关闭", zhHant: "關閉", ja: "オフ", ms: "Mati", ko: "끔", ta: "அணை")
+        tr(en: "Off", zhHans: "关闭", zhHant: "關閉", ja: "オフ", ms: "Mati", ko: "끔", ta: "ஆஃப்")
     }
     public static var motionBlurLightTitle: String {
-        tr(
-            en: "Subtle (Low-Latency)",
-            zhHans: "轻柔（低延迟）",
-            zhHant: "輕柔（低延遲）",
-            ja: "弱（低遅延）",
-            ms: "Halus (Sela Masa Rendah)",
-            ko: "약하게 (저지연)",
-            ta: "மென்மை (குறைந்த தாமதம்)"
-        )
+        tr(en: "Low", zhHans: "低", zhHant: "低", ja: "低", ms: "Rendah", ko: "낮음", ta: "குறைவு")
     }
     public static var motionBlurMediumTitle: String {
-        tr(
-            en: "Balanced (Smooth)",
-            zhHans: "均衡（丝滑）",
-            zhHant: "均衡（順滑）",
-            ja: "バランス（滑らか）",
-            ms: "Seimbang (Lancar)",
-            ko: "균형 (부드럽게)",
-            ta: "சமநிலை (மென்மையான)"
-        )
+        tr(en: "Medium", zhHans: "中", zhHant: "中", ja: "中", ms: "Sederhana", ko: "중간", ta: "நடுத்தரம்")
     }
     public static var motionBlurStrongTitle: String {
-        tr(
-            en: "Strong (Max Pacing)",
-            zhHans: "强力（极致稳帧）",
-            zhHant: "強力（極致順暢）",
-            ja: "強（最大スムージング）",
-            ms: "Kuat (Kestabilan Maks)",
-            ko: "강하게 (최대 보정)",
-            ta: "வலுவான (அதிகபட்ச சீர்மை)"
-        )
+        tr(en: "High", zhHans: "高", zhHant: "高", ja: "高", ms: "Tinggi", ko: "높음", ta: "அதிகம்")
     }
 
     public static var motionBlurOffShort: String {
-        tr(en: "Off", zhHans: "关闭", zhHant: "關閉", ja: "オフ", ms: "Mati", ko: "끔", ta: "அணை")
+        tr(en: "Off", zhHans: "关闭", zhHant: "關閉", ja: "オフ", ms: "Mati", ko: "끔", ta: "ஆஃப்")
     }
     public static var motionBlurLightShort: String {
-        tr(en: "Subtle", zhHans: "轻柔", zhHant: "輕柔", ja: "弱", ms: "Halus", ko: "약함", ta: "மென்மை")
+        tr(en: "Low", zhHans: "低", zhHant: "低", ja: "低", ms: "Rendah", ko: "낮음", ta: "குறைவு")
     }
     public static var motionBlurMediumShort: String {
-        tr(en: "Balanced", zhHans: "均衡", zhHant: "均衡", ja: "バランス", ms: "Seimbang", ko: "균형", ta: "சமநிலை")
+        tr(en: "Medium", zhHans: "中", zhHant: "中", ja: "中", ms: "Sederhana", ko: "중간", ta: "நடுத்தரம்")
     }
     public static var motionBlurStrongShort: String {
-        tr(en: "Strong", zhHans: "强力", zhHant: "強力", ja: "強", ms: "Kuat", ko: "강함", ta: "வலிமை")
+        tr(en: "High", zhHans: "高", zhHant: "高", ja: "高", ms: "Tinggi", ko: "높음", ta: "அதிகம்")
     }
 
     public static var driverPositionRhd: String {

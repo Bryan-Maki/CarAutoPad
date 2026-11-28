@@ -113,7 +113,7 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(ProjectionSettings.driverPositionTitle, "இடதுபுற ஸ்டியரிங் (LHD)")
         XCTAssertEqual(MicrophoneSource.ipad.title, "iPad ஒலிவாங்கி")
         XCTAssertEqual(NightModeSetting.twilight.shortTitle, "அந்தி")
-        XCTAssertEqual(MotionBlurMode.light.shortTitle, "மென்மை")
+        XCTAssertEqual(MotionBlurMode.light.shortTitle, "குறைவு")
 
         L10n.testOverrideLanguage = .english
         XCTAssertEqual(L10n.current, .english)
