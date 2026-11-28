@@ -436,7 +436,7 @@ public final class DiagnosticTestRunner {
 
     // MARK: - Mode B: Live 15s Projection Benchmark
 
-    public func startLiveProjectionTest(
+    func startLiveProjectionTest(
         durationSeconds: TimeInterval = 15.0,
         connectionManager: ConnectionManager,
         videoRenderer: H264VideoRendererView,
